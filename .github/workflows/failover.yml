@@ -46,4 +46,4 @@ jobs:
           ALIBABA_ACCOUNT_ID: ${{ vars.ALIBABA_ACCOUNT_ID }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node watchdog.mjs
+        run: node watchdog-v2.mjs
