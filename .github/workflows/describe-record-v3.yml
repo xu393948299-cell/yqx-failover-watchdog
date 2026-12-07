@@ -1,0 +1,32 @@
+name: YQX Describe Record v3 (readonly)
+
+# Read-only helper stage v3: official GitHub OIDC audience negotiation.
+# Decodes only the JWT `aud` claim for diagnostics; never prints token or credentials.
+# Only calls DescribeDomainRecords through GitHub OIDC. Never writes DNS.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  describe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Describe www records read-only
+        env:
+          ALIBABA_ROLE_ARN: ${{ vars.ALIBABA_ROLE_ARN }}
+          ALIBABA_OIDC_PROVIDER_ARN: ${{ vars.ALIBABA_OIDC_PROVIDER_ARN }}
+          ALIBABA_ACCOUNT_ID: ${{ vars.ALIBABA_ACCOUNT_ID }}
+        run: node describe-record-v3.mjs
