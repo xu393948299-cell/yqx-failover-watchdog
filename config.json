@@ -1,0 +1,27 @@
+{
+  "version": "YQX-FAILOVER-V1-CANDIDATE",
+  "domain": "yaqixin.com",
+  "host": "www.yaqixin.com",
+  "originIp": "47.254.42.29",
+  "cdnIp": "163.181.35.241",
+  "cdnCname": "www.yaqixin.com.queniuaa.com",
+  "record": {
+    "rr": "www",
+    "line": "default",
+    "expectedRecordId": "",
+    "ttl": 60
+  },
+  "endpoints": {
+    "origin": ["/robots.txt", "/wp-login.php"],
+    "cdn": ["/robots.txt", "/"]
+  },
+  "thresholds": {
+    "fail": 3,
+    "recover": 6,
+    "timeoutMs": 8000,
+    "maxBodyBytes": 1048576
+  },
+  "mode": "dry-run",
+  "oidcAudience": "yaqixin-failover",
+  "note": "候选态配置。expectedRecordId 必须在人工批准实时切换前由只读 DescribeDomainRecords 取得并填入；未填时 live 模式拒绝写入。"
+}
