@@ -1,0 +1,31 @@
+name: YQX Failover Simulation (candidate)
+
+# Candidate simulation only. The DNS adapter is a mock; production DNS is never written.
+# It advances the real GitHub state issue so the durable state logic is exercised.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Simulate failover and recovery on state issue
+        env:
+          STATE_ISSUE_NUMBER: ${{ vars.STATE_ISSUE_NUMBER }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node simulate_candidate.mjs
