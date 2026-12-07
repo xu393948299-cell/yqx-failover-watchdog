@@ -8,7 +8,7 @@
   "record": {
     "rr": "www",
     "line": "default",
-    "expectedRecordId": "",
+    "expectedRecordId": "2129535975117409280",
     "ttl": 60
   },
   "endpoints": {
@@ -23,5 +23,5 @@
   },
   "mode": "dry-run",
   "oidcAudience": "yaqixin-failover",
-  "note": "候选态配置。expectedRecordId 必须在人工批准实时切换前由只读 DescribeDomainRecords 取得并填入；未填时 live 模式拒绝写入。"
+  "note": "候选态配置。expectedRecordId 由只读 DescribeDomainRecords 于 2026-12-07 取得（run 47765911674，签名 INDEP-DESCRIBE-RECORD-f3d53d992a41f4d3）；live 模式写前强制校验此 ID，未填或不符即中止。"
 }
