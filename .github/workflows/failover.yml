@@ -1,8 +1,8 @@
-name: YQX Failover Watchdog (candidate)
+name: YQX Failover Watchdog
 
-# CANDIDATE ONLY. The schedule is intentionally commented out.
-# No production DNS write can happen until mode=live, expectedRecordId, OIDC role,
-# and STATE_ISSUE_NUMBER are explicitly configured and human-approved.
+# LIVE after human approval on 2026-12-07.
+# Production DNS writes are gated by MODE=live, expectedRecordId, OIDC role,
+# STATE_ISSUE_NUMBER, and KILL_SWITCH=false.
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +11,8 @@ on:
         type: boolean
         required: false
         default: true
-  # schedule:
-  #   - cron: '*/10 * * * *'
+  schedule:
+    - cron: '*/10 * * * *'
 
 permissions:
   contents: read
