@@ -1,0 +1,21 @@
+name: YQX Schedule Probe (isolated)
+
+# Diagnostic only. Echoes a UTC timestamp. Does NOT touch DNS, production,
+# state issue, or any Alibaba Cloud resource. Safe to delete after diagnosis.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Echo UTC timestamp
+        run: |
+          echo "SCHEDULE-PROBE $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+          echo "event=${{ github.event_name }}"
