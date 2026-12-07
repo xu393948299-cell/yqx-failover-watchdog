@@ -1,0 +1,49 @@
+name: YQX Failover Watchdog (candidate)
+
+# CANDIDATE ONLY. The schedule is intentionally commented out.
+# No production DNS write can happen until mode=live, expectedRecordId, OIDC role,
+# and STATE_ISSUE_NUMBER are explicitly configured and human-approved.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Force dry-run for this manual run
+        type: boolean
+        required: false
+        default: true
+  # schedule:
+  #   - cron: '*/10 * * * *'
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+concurrency:
+  group: yqx-failover-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run watchdog
+        env:
+          MODE: ${{ inputs.dry_run && 'dry-run' || (vars.MODE || 'dry-run') }}
+          KILL_SWITCH: ${{ vars.KILL_SWITCH || 'false' }}
+          STATE_ISSUE_NUMBER: ${{ vars.STATE_ISSUE_NUMBER }}
+          ALIBABA_ROLE_ARN: ${{ vars.ALIBABA_ROLE_ARN }}
+          ALIBABA_OIDC_PROVIDER_ARN: ${{ vars.ALIBABA_OIDC_PROVIDER_ARN }}
+          ALIBABA_ACCOUNT_ID: ${{ vars.ALIBABA_ACCOUNT_ID }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node watchdog.mjs
