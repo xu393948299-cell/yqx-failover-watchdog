@@ -1,0 +1,82 @@
+name: GSC Service Account Candidate (NO LIVE EFFECT)
+
+# Candidate-only helper. No schedule, no production writes.
+# It runs only on manual dispatch from branch gsc-sa-candidate.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: API action to run
+        type: choice
+        required: true
+        default: get_token
+        options:
+          - get_token
+          - verify
+          - sites_add
+          - inspect
+      verification_token:
+        description: Meta token from get_token (only for verify)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  gsc-sa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Call Site Verification API
+        if: ${{ inputs.action == 'get_token' }}
+        run: |
+          set -euo pipefail
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"site":{"type":"SITE","identifier":"https://www.yaqixin.com/"},"verificationMethod":"META"}' \
+            https://www.googleapis.com/siteVerification/v1/webResource/getToken
+
+      - name: Verify site with meta token
+        if: ${{ inputs.action == 'verify' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${{ inputs.verification_token }}" ]; then echo 'verification_token required'; exit 1; fi
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"site\":{\"type\":\"SITE\",\"identifier\":\"https://www.yaqixin.com/\"},\"verificationMethod\":\"META\",\"token\":\"${{ inputs.verification_token }}\"}" \
+            https://www.googleapis.com/siteVerification/v1/webResource/insert
+
+      - name: Add site to Search Console
+        if: ${{ inputs.action == 'sites_add' }}
+        run: |
+          set -euo pipefail
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          curl -sS -X PUT \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '"https://www.yaqixin.com/"' \
+            'https://www.googleapis.com/webmasters/v3/sites/https%3A%2F%2Fwww.yaqixin.com%2F'
+
+      - name: Inspect URL (read only)
+        if: ${{ inputs.action == 'inspect' }}
+        run: |
+          set -euo pipefail
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"siteUrl":"https://www.yaqixin.com/","inspectionUrl":"https://www.yaqixin.com/"}' \
+            'https://www.googleapis.com/webmasters/v3/siteUrl/https%3A%2F%2Fwww.yaqixin.com%2F/urlInspection/index:inspect'
