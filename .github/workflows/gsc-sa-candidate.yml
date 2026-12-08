@@ -181,7 +181,7 @@ jobs:
 
           rows = []
           for index, url in enumerate(URLS, 1):
-              result = inspect(url).get("inspectionResult", {})
+              result = inspect(url).get("inspectionResult", {}).get("indexStatusResult", {})
               row = {
                   "n": index,
                   "url": url,
