@@ -92,4 +92,4 @@ jobs:
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
             -d '{"siteUrl":"https://www.yaqixin.com/","inspectionUrl":"https://www.yaqixin.com/"}' \
-            'https://www.googleapis.com/webmasters/v3/siteUrl/https%3A%2F%2Fwww.yaqixin.com%2F/urlInspection/index:inspect'
+            'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect'
