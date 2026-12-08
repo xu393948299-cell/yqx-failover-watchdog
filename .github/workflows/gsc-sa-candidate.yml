@@ -1,9 +1,12 @@
 name: GSC Service Account Candidate (NO LIVE EFFECT)
 
-# Candidate-only helper. No schedule, no production writes.
-# Runs only on manual dispatch.
+# Candidate-only helper. No production site writes.
+# Scheduled read-only recheck: 2026-12-20 10:30 Asia/Shanghai (02:30 UTC).
+# A guard step below limits the cron to that single date.
 
 on:
+  schedule:
+    - cron: '30 2 20 12 *'
   workflow_dispatch:
     inputs:
       action:
@@ -16,6 +19,7 @@ on:
           - verify
           - sites_add
           - inspect
+          - inspect_queue
 
 permissions:
   contents: read
@@ -23,8 +27,18 @@ permissions:
 jobs:
   gsc-sa:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
+      - name: Guard one-time schedule window
+        id: guard
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          if [ "$(date -u +%Y-%m-%d)" = "2026-12-20" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
@@ -93,3 +107,103 @@ jobs:
             -H "Content-Type: application/json" \
             -d '{"siteUrl":"https://www.yaqixin.com/","inspectionUrl":"https://www.yaqixin.com/"}' \
             'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect'
+
+      - name: Inspect queued video pages (read only)
+        if: ${{ inputs.action == 'inspect_queue' || (github.event_name == 'schedule' && steps.guard.outputs.run == 'true') }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.request
+
+          SITE_URL = "https://www.yaqixin.com/"
+          ENDPOINT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
+          URLS = [
+            "https://www.yaqixin.com/product/yx1487-160x150cm-70-cotton-30-nylon-eyelash-lace-fabric-corded-floral-textile-for-women-dresses-and-tops/",
+            "https://www.yaqixin.com/product/yx2086-110gsm-lightweight-88-nylon-12-spandex-fabric-4-way-stretch/",
+            "https://www.yaqixin.com/product/yx2087-110gsm-lightweight-88-nylon-12-spandex-jacquard-grid-fabric/",
+            "https://www.yaqixin.com/product/a2150-360gsm-heavyweight-mercerized-100-cotton-twill-fabric/",
+            "https://www.yaqixin.com/product/new-trends-twill-100-polyester-digital-print-fabric-pegasus-star-pattern-design-colorful-garment-fabric/",
+            "https://www.yaqixin.com/product/yx1574-holographic-flower-sequin-glitter-tulle-fabric-for-girls-dresses-kids-gowns-and-fashion-apparel/",
+            "https://www.yaqixin.com/product/yx1466-polyester-printed-gold-foil-polka-dot-tulle-fabric-for-women-dresses-skirts-halloween-costumes-and-party-decor/",
+            "https://www.yaqixin.com/product/yx1022-300-yards-of-custom-patterned-and-embroidered-polyester-mesh-fabrics-3-day-custom-design-embroidered-mesh-fabrics/",
+            "https://www.yaqixin.com/product/yx1510-butterfly-embroidered-lace-fabric-140cm-170gsm-100-polyester-cord-embroidery-lace-fabric-for-womens-dresses/",
+            "https://www.yaqixin.com/product/yx1546-3d-floral-beaded-tiered-ruffle-tulle-fabric-with-sequins-for-bridal/",
+            "https://www.yaqixin.com/product/yx1365-new-glitter-tulle-fabric-with-3d-diamonds-stones-butterfly-gradient-glitter-polyester-knitted-3d-butterfly-mesh-fabric/",
+            "https://www.yaqixin.com/product/yx1604-250gsm-5mm-clear-sequin-mesh-fabric-stretch-transparent-sequin/",
+            "https://www.yaqixin.com/product/yx1579-600gsm-oversized-sequin-embroidery-fabric-for-evening-dresses-gowns-stage-costumes-and-fashion-apparel/",
+            "https://www.yaqixin.com/product/guangzhou-manufacturer-wholesale-price-white-100-polyester-flocked-black-polka-dot-organza-fabric/",
+            "https://www.yaqixin.com/product/yx724-womens-dress-shirt-black-flocking-florals-vine-organza-fabric-crinkled-yarn-seersucker-flocked-organza-fabric/",
+            "https://www.yaqixin.com/product/yx1484-160gsm-custom-polyester-glitter-stripe-flocked-canvas-fabric-for-halloween-garments-party-decor/",
+            "https://www.yaqixin.com/product/yx1575-polyester-metallic-valentine-heart-tulle-fabric-for-girls-party-dresses/",
+            "https://www.yaqixin.com/product/yx2582-oem-mint-green-african-laces-fabrics-sequins-beaded-embroidery-fabric-for-womens-dresses-and-weddings/",
+            "https://www.yaqixin.com/product/yx60-luxury-shiny-metallic-reflective-100-polyester-liquid-organza-satin-fabric-soft-satin-liquid-mikado-fabric/",
+            "https://www.yaqixin.com/product/yx1089-2026-sky-light-blue-140g-200g-250g-elastic-satin-fabric-polyester-spandex-stretch-satin-swimsuit-yoga-sports-fabrics/",
+            "https://www.yaqixin.com/product/yx2647-1-black-denim-fabric-stretch-woven-textile-wholesale-for-jeans-pants-jackets-and-garment-manufacturing/",
+            "https://www.yaqixin.com/product/premium-custom-100-twill-cotton-textile-denim-fabric-12-oz-plain-washed-denim-jacket-jeans-fabric-cotton-pakistan/",
+            "https://www.yaqixin.com/product/yx1453-irregular-textured-stretch-knit-fabric-200gsm-polyester-spandex-twisted-slub-material-for-dresses-and-pants/",
+          ]
+
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "gsc_access_token"), encoding="utf-8") as handle:
+              token = handle.read().strip()
+
+          def inspect(inspection_url):
+              payload = json.dumps({"siteUrl": SITE_URL, "inspectionUrl": inspection_url}).encode("utf-8")
+              request = urllib.request.Request(
+                  ENDPOINT,
+                  data=payload,
+                  method="POST",
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Content-Type": "application/json",
+                  },
+              )
+              last_error = None
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          return json.loads(response.read().decode("utf-8"))
+                  except urllib.error.HTTPError as exc:
+                      last_error = exc
+                      if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+                          time.sleep(2 ** attempt)
+                          continue
+                      raise
+                  except Exception:
+                      if attempt < 2:
+                          time.sleep(2 ** attempt)
+                          continue
+                      raise
+              raise last_error
+
+          rows = []
+          for index, url in enumerate(URLS, 1):
+              result = inspect(url).get("inspectionResult", {})
+              row = {
+                  "n": index,
+                  "url": url,
+                  "verdict": result.get("verdict"),
+                  "coverageState": result.get("coverageState"),
+                  "indexingState": result.get("indexingState"),
+                  "robotsTxtState": result.get("robotsTxtState"),
+                  "lastCrawlTime": result.get("lastCrawlTime"),
+                  "googleCanonical": result.get("googleCanonical"),
+                  "userCanonical": result.get("userCanonical"),
+              }
+              rows.append(row)
+              print(json.dumps(row, ensure_ascii=False, sort_keys=True), flush=True)
+
+          verdict_counts = {}
+          for row in rows:
+              key = row.get("verdict") or "UNKNOWN"
+              verdict_counts[key] = verdict_counts.get(key, 0) + 1
+          summary = {
+              "total": len(rows),
+              "verdict_counts": verdict_counts,
+              "pass_count": verdict_counts.get("PASS", 0),
+          }
+          print("RECHECK_SUMMARY " + json.dumps(summary, ensure_ascii=False, sort_keys=True), flush=True)
+          PY
