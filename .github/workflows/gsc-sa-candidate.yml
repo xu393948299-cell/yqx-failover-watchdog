@@ -29,6 +29,9 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
+          access_token_scopes: |
+            https://www.googleapis.com/auth/siteverification
+            https://www.googleapis.com/auth/webmasters
 
       - uses: google-github-actions/setup-gcloud@v2
 
