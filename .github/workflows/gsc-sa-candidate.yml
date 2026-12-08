@@ -81,8 +81,6 @@ jobs:
           ACCESS_TOKEN=$(cat "${RUNNER_TEMP}/gsc_access_token")
           curl -sS -X PUT \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-            -H "Content-Type: application/json" \
-            -d '"https://www.yaqixin.com/"' \
             'https://www.googleapis.com/webmasters/v3/sites/https%3A%2F%2Fwww.yaqixin.com%2F'
 
       - name: Inspect URL (read only)
