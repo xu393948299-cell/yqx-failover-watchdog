@@ -27,19 +27,20 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: google-github-actions/auth@v2
+        id: auth
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
+          token_format: 'access_token'
           access_token_scopes: |
             https://www.googleapis.com/auth/siteverification
             https://www.googleapis.com/auth/webmasters
 
-      - uses: google-github-actions/setup-gcloud@v2
-
       - name: Call Site Verification API
         if: ${{ inputs.action == 'get_token' }}
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          ACCESS_TOKEN=$(gcloud auth print-access-token)
           curl -sS -X POST \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -48,9 +49,10 @@ jobs:
 
       - name: Verify site with meta token
         if: ${{ inputs.action == 'verify' }}
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          ACCESS_TOKEN=$(gcloud auth print-access-token)
           curl -sS -X POST \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -59,9 +61,10 @@ jobs:
 
       - name: Add site to Search Console
         if: ${{ inputs.action == 'sites_add' }}
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          ACCESS_TOKEN=$(gcloud auth print-access-token)
           curl -sS -X PUT \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -70,9 +73,10 @@ jobs:
 
       - name: Inspect URL (read only)
         if: ${{ inputs.action == 'inspect' }}
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          ACCESS_TOKEN=$(gcloud auth print-access-token)
           curl -sS -X POST \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
