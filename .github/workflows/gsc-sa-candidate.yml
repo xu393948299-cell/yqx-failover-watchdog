@@ -1,7 +1,8 @@
 name: GSC Service Account Candidate (NO LIVE EFFECT)
 
 # Candidate-only helper. No schedule, no production writes.
-# It runs only on manual dispatch from branch gsc-sa-candidate.
+# Runs only on manual dispatch.
+
 on:
   workflow_dispatch:
     inputs:
@@ -15,11 +16,6 @@ on:
           - verify
           - sites_add
           - inspect
-      verification_token:
-        description: Meta token from get_token (only for verify)
-        type: string
-        required: false
-        default: ''
 
 permissions:
   contents: read
@@ -45,19 +41,18 @@ jobs:
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
             -d '{"site":{"type":"SITE","identifier":"https://www.yaqixin.com/"},"verificationMethod":"META"}' \
-            https://www.googleapis.com/siteVerification/v1/webResource/getToken
+            https://www.googleapis.com/siteVerification/v1/token
 
       - name: Verify site with meta token
         if: ${{ inputs.action == 'verify' }}
         run: |
           set -euo pipefail
-          if [ -z "${{ inputs.verification_token }}" ]; then echo 'verification_token required'; exit 1; fi
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           curl -sS -X POST \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d "{\"site\":{\"type\":\"SITE\",\"identifier\":\"https://www.yaqixin.com/\"},\"verificationMethod\":\"META\",\"token\":\"${{ inputs.verification_token }}\"}" \
-            https://www.googleapis.com/siteVerification/v1/webResource/insert
+            -d '{"site":{"type":"SITE","identifier":"https://www.yaqixin.com/"}}' \
+            'https://www.googleapis.com/siteVerification/v1/webResource?verificationMethod=META'
 
       - name: Add site to Search Console
         if: ${{ inputs.action == 'sites_add' }}
